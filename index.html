@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Database Arsip Inaktif Gudang Lab. IPA — Disdikbud Jombang</title>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <style>
+    :root {
+      --navy: #1B365D;
+      --navy-light: #2C5282;
+      --bg: #F4F6F9;
+      --card: #FFFFFF;
+      --border: #CBD5E0;
+      --text: #1A202C;
+      --muted: #64748B;
+      --empty-bg: #FFF7ED;
+      --empty-border: #FDBA74;
+      --empty-text: #9A3412;
+      --sub-list-bg: #F8FAFC;
+      --success: #059669;
+      --danger: #DC2626;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 92px; }
+    header {
+      background: var(--navy); color: #fff; padding: 14px 16px;
+      position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+    header p { margin: 4px 0 0; font-size: 0.8rem; opacity: 0.92; }
+    .container { max-width: 980px; margin: 0 auto; padding: 12px; }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 14px;
+      border: 1px solid var(--border); margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+    .tab-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 10px 16px; border-radius: 999px; font-weight: 700; font-size: 0.92rem;
+      cursor: pointer; white-space: nowrap; min-height: 42px;
+    }
+    .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .tab-btn.add-yr { border-style: dashed; color: var(--navy-light); }
+    .actions-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .btn {
+      border: none; border-radius: 10px; padding: 12px 16px; font-weight: 700;
+      font-size: 0.92rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px;
+    }
+    .btn-primary { background: var(--navy); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+    .btn-add-sub {
+      width: 100%; background: #ECFDF5; color: #065F46;
+      border: 2px dashed #10B981; padding: 13px; font-size: 0.96rem; margin-top: 12px;
+    }
+    .btn-sm { padding: 8px 12px; font-size: 0.84rem; border-radius: 8px; min-height: 38px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.88rem; font-weight: 700; margin-bottom: 5px; color: var(--navy); }
+    .opt-tag { font-weight: 400; font-size: 0.78rem; color: var(--muted); }
+    .req-tag { color: var(--danger); font-weight: 700; font-size: 0.8rem; }
+    input, textarea, select {
+      width: 100%; padding: 11px 12px; border: 1.5px solid var(--border);
+      border-radius: 10px; font-size: 16px; background: #fff;
+    }
+    textarea { min-height: 64px; resize: vertical; }
+
+    /* Warna berbeda HANYA untuk kotak tambah isi karung di form */
+    .sub-form-box {
+      border: 2px solid var(--border); border-radius: 12px; padding: 14px; margin-top: 12px;
+    }
+    .sub-color-0 { background: #EFF6FF; border-color: #93C5FD; }
+    .sub-color-1 { background: #F0FDF4; border-color: #86EFAC; }
+    .sub-color-2 { background: #FEFCE8; border-color: #FDE047; }
+    .sub-color-3 { background: #FDF2F8; border-color: #F9A8D4; }
+    .sub-color-4 { background: #F5F3FF; border-color: #C4B5FD; }
+
+    .sub-form-head {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+      font-weight: 800; font-size: 0.95rem; color: var(--navy);
+    }
+    .quick-group { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 4px; margin-bottom: 8px; }
+    .q-btn {
+      padding: 9px 13px; border-radius: 10px; font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; border: 1.5px solid var(--border); background: #fff; color: var(--text); user-select: none; min-height: 40px;
+    }
+    .q-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip {
+      padding: 8px 12px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+      border: 1.5px solid var(--border); background: #fff; color: var(--text); user-select: none;
+    }
+    .chip.selected { background: var(--navy-light); color: #fff; border-color: var(--navy-light); }
+    .stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; font-size: 0.85rem; }
+    .stat-pill {
+      background: #EDF2F7; padding: 6px 12px; border-radius: 8px; font-weight: 700; color: var(--navy);
+    }
+    .stat-pill.warn { background: var(--empty-bg); color: var(--empty-text); border: 1px solid var(--empty-border); }
+    .stat-pill.cloud-ok { background: #ECFDF5; color: #065F46; border: 1px solid #6EE7B7; }
+    .stat-pill.cloud-err { background: #FEF2F2; color: #991B1B; border: 1px solid #FCA5A5; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .filter-row input { flex: 1; min-width: 190px; }
+    .item-card {
+      border: 1.5px solid var(--border); border-radius: 12px; padding: 14px;
+      margin-bottom: 12px; background: #fff;
+    }
+    .item-card.empty {
+      background: var(--empty-bg); border: 1.5px dashed var(--empty-border);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .bag-no {
+      background: var(--navy); color: #fff; font-weight: 700; font-size: 0.9rem;
+      padding: 5px 12px; border-radius: 8px; white-space: nowrap;
+    }
+    .bag-no.empty { background: #EA580C; }
+
+    .sub-block {
+      background: var(--sub-list-bg); border-left: 4px solid var(--navy-light);
+      padding: 10px 12px; border-radius: 8px; margin-top: 8px;
+    }
+    .sub-uraian { font-weight: 700; font-size: 0.94rem; color: var(--text); }
+    .sub-meta { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+    .wilayah-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .wil-tag {
+      background: #E2E8F0; color: #1E293B; padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 600;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 14px; max-width: 420px; width: 100%; padding: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    .modal-box h4 { margin: 0 0 8px; font-size: 1.05rem; color: var(--navy); }
+    .modal-box p { margin: 0 0 16px; font-size: 0.9rem; color: var(--muted); line-height: 1.5; }
+    .toast {
+      position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
+      background: #0F172A; color: #fff; padding: 11px 20px; border-radius: 999px;
+      font-size: 0.9rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 70;
+      max-width: 92vw; text-align: center;
+    }
+    .toast.show { opacity: 1; }
+    .mobile-nav {
+      display: none;
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: #fff; border-top: 1px solid var(--border);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      grid-template-columns: repeat(3, 1fr); gap: 6px;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
+    }
+    .mobile-nav button {
+      border: none; background: transparent; color: var(--muted);
+      font-weight: 700; font-size: 0.8rem; padding: 8px 4px; border-radius: 10px; cursor: pointer;
+    }
+    .mobile-nav button.active { background: #EFF6FF; color: var(--navy); }
+    @media (max-width: 768px) {
+      .mobile-nav { display: grid; }
+      .actions-bar .btn { flex: 1 1 46%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Database Arsip Inaktif — Gudang Lab. IPA</h1>
+    <p>Disdikbud Kab. Jombang • Firebase Cloud (arsip-dinas-1) &amp; Export Excel Rapi</p>
+  </header>
+
+  <div class="container">
+    <div class="card" id="topCard">
+      <div class="tabs" id="yearTabs"></div>
+      <div class="actions-bar">
+        <button class="btn btn-success" onclick="exportExcel()">Download Excel (.xlsx)</button>
+        <button class="btn btn-outline" onclick="openResetModal()">Reset Data Excel Awal</button>
+      </div>
+    </div>
+
+    <div class="card" id="formCard">
+      <h3 style="margin:0 0 12px; font-size:1.05rem; color:var(--navy);">Tambah / Edit Karung (Tahun <span id="formYearLabel"></span>)</h3>
+      <form id="arsipForm" onsubmit="saveBag(event)">
+        <div>
+          <label for="bagNo">Nomor Karung <span class="req-tag">(Wajib Diisi)</span></label>
+          <input type="number" id="bagNo" min="1" inputmode="numeric" required placeholder="Contoh: 1, 4, 30..." />
+        </div>
+
+        <div id="subItemsContainer"></div>
+
+        <button type="button" class="btn btn-add-sub" onclick="addSubItemBlock()">+ Tambah Isi Lain di Karung Ini</button>
+
+        <div class="actions-bar" style="margin-top:14px;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">Simpan Karung</button>
+          <button type="button" class="btn btn-outline" onclick="clearForm()">Bersihkan Form</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card" id="listCard">
+      <div class="stats" id="statsBar"></div>
+      <div class="filter-row">
+        <input type="text" id="searchInput" placeholder="Cari nomor, uraian, keterangan, kecamatan..." oninput="renderList()" />
+        <select id="filterMode" onchange="renderList()" style="width:auto; min-width:165px;">
+          <option value="all">Semua (1..Akhir)</option>
+          <option value="filled">Hanya Terisi</option>
+          <option value="empty">Hanya Kosong</option>
+        </select>
+      </div>
+      <div id="listContainer"></div>
+    </div>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Navigasi HP">
+    <button type="button" id="navTop" onclick="scrollToSection('topCard', 'navTop')">Tahun &amp; Aksi</button>
+    <button type="button" id="navForm" class="active" onclick="scrollToSection('formCard', 'navForm')">Input Karung</button>
+    <button type="button" id="navList" onclick="scrollToSection('listCard', 'navList')">Daftar Arsip</button>
+  </nav>
+
+  <div class="modal-backdrop" id="resetModal">
+    <div class="modal-box">
+      <h4>Reset Data ke Excel Awal?</h4>
+      <p>Seluruh perubahan di Firebase Cloud akan dikembalikan ke isi asli file Excel (2015–2019). Tunggu hitung mundur selesai agar tidak terpencet tidak sengaja.</p>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeResetModal()">Batal</button>
+        <button class="btn btn-danger" id="confirmResetBtn" disabled onclick="confirmReset()">Tunggu 5 detik...</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="saveConfirmModal">
+    <div class="modal-box">
+      <h4 id="saveConfirmTitle">Konfirmasi Simpan Karung</h4>
+      <div id="saveConfirmDetails" style="font-size:0.88rem; color:var(--text); line-height:1.45; margin-bottom:16px; max-height:55vh; overflow-y:auto;"></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn btn-outline" onclick="closeSaveModal()">Periksa Lagi</button>
+        <button type="button" class="btn btn-primary" onclick="confirmSaveBag()">Ya, Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getFirestore, doc, onSnapshot, setDoc, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const STORAGE_KEY = "arsip_lab_ipa_final_v1";
+    const COLLECTION_NAME = "arsip_lab_ipa_years";
+    const TRIBULAN_OPTS = ["Tribulan 1", "Tribulan 2", "Tribulan 3", "Tribulan 4", "-"];
+    const KET_OPTS = ["SD", "SMP", "MI", "UPTD", "Swasta"];
+    const DISTRICTS = [
+      "Kec. Bandar Kedungmulyo", "Kec. Bareng", "Kec. Diwek", "Kec. Gudo",
+      "Kec. Jogoroto", "Kec. Jombang", "Kec. Kabuh", "Kec. Kesamben",
+      "Kec. Kudu", "Kec. Megaluh", "Kec. Mojoagung", "Kec. Mojowarno",
+      "Kec. Ngoro", "Kec. Ngusikan", "Kec. Perak", "Kec. Peterongan",
+      "Kec. Plandaan", "Kec. Ploso", "Kec. Sumobito", "Kec. Tembelang",
+      "Kec. Wonosalam"
+    ];
+
+    const DEFAULT_DATA = {"2015": {"1": [{"uraian": "SSP TU BOSDA", "tribulan": "-", "keterangan": "SD", "wilayah": []}], "2": [{"uraian": "LS BOSDA", "tribulan": "Tribulan 4", "keterangan": "SDN", "wilayah": []}], "3": [{"uraian": "LS BOSDA", "tribulan": "TRIBULAN 3", "keterangan": "SD", "wilayah": []}], "4": [{"uraian": "SPJ TU BOSDA", "tribulan": "Tribulan 2", "keterangan": "-", "wilayah": ["Kec. Sumobito", "Kec. Ngusikan", "Kec. Jogoroto", "Kec. Ploso", "Kec. Kudu", "Kec. Mojowarno", "Kec. Ngoro", "Kec. Megaluh", "Kec. Mojoagung", "Kec. Gudo"]}], "5": [{"uraian": "MADIN WUSTHO", "tribulan": "-", "keterangan": "SMP", "wilayah": []}], "6": [{"uraian": "SPK PENGADAAN BARANG", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "REKENING BANK DAN NAMA  BANDAR KEDUNG MULYO", "tribulan": "-", "keterangan": "-", "wilayah": []}], "7": [{"uraian": "LAP BOS K-7  UPTD SEKKAH JOMBANG", "tribulan": "Tribulan 3", "keterangan": "-", "wilayah": []}], "8": [{"uraian": "LAP SPJ TU", "tribulan": "Tribulan 4", "keterangan": "SD", "wilayah": []}, {"uraian": "* SPK", "tribulan": "-", "keterangan": "-", "wilayah": []}], "9": [{"uraian": "BOS K-7", "tribulan": "-", "keterangan": "SD", "wilayah": []}, {"uraian": "BOS  K-7", "tribulan": "-", "keterangan": "SMP", "wilayah": []}], "10": [{"uraian": "BOSDA SLS", "tribulan": "-", "keterangan": "-", "wilayah": []}], "11": [{"uraian": "LAPORAN INDIVIDU", "tribulan": "-", "keterangan": "PAUD", "wilayah": []}], "12": [{"uraian": "LAPORAN BOSDA", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Mojowarno", "Kec. Kudu", "Kec. Jogoroto", "Kec. Peterongan"]}], "13": [{"uraian": "SPJ BOSDA TU", "tribulan": "TRIBULAN 3 DAN 4", "keterangan": "SD", "wilayah": ["Kec. Ploso", "Kec.ngusikan", "Kec. Tembelang", "Kec. Megaluh", "Kec. Mojowarno", "Kec. Perak", "Kec. Bareng", "Kec. Wonosalam", "Kec. Gudo", "Kec. Jogoroto", "Kec. Jombang", "Kec. Diwek", "Kec. Kesamben"]}], "14": [{"uraian": "SPJ BOSDA", "tribulan": "TRIBULAN 1 - 4", "keterangan": "-", "wilayah": ["Kec. Peterongan", "Kec. Kabuh", "Kec. Kesamben", "Kec. Jombang", "Kec. Diwek", "Kec. Perak", "Kec. Kudu", "Kec. Ngusikan"]}, {"uraian": "LAP BPPDGS SEMESTER 2", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ BOSDA TU", "tribulan": "TRIBULAN 3 DAN 4", "keterangan": "SD", "wilayah": ["Kec. Kudu", "Kec. Peterongan", "Kec. Sumobito", "Kec. Plandaan", "Kec. Bandar KedungMulyo"]}], "15": [{"uraian": "SPJ BOSDA TU", "tribulan": "TRIBULAN 3 DAN 4", "keterangan": "SD", "wilayah": ["Kec. Sumobito", "Kec. Ngoro", "Kec. Ngusikan", "Kec. Jombang", "Kec. Ploso", "Kec. Plandaan", "Kec. Kabuh", "Kec. Wonosalam", "Kec. Mojowarno", "Kec. Perak", "Kec. Kesamben", "Kec. Gudo"]}], "16": [{"uraian": "SPJ BOSDA LS", "tribulan": "TRIBULAN 1 DAN 2", "keterangan": "SD", "wilayah": ["Kec. Kesamben", "Kec. Bandar KedungMulyo", "Kec. Mojowarno", "Kec. Jogoroto", "Kec. Ngusikan", "Kec. Wonosalam", "Kec. Peterongan", "Kec. Gudo", "Kec. Kabuh"]}]}, "2016": {"1": [{"uraian": "LAP BOSDA SMP  BPPD6S MADIN WUSTHU SMP", "tribulan": "Tribulan 1", "keterangan": "Nomer 515- 520", "wilayah": []}], "2": [{"uraian": "LAPORAN REALISASI PENGGUNAAN BARANG DAN JASA BOSDA ( TU )", "tribulan": "-", "keterangan": "SMP", "wilayah": []}], "3": [{"uraian": "LAP BOSDA", "tribulan": "Tribulan 3", "keterangan": "SD", "wilayah": []}], "4": [{"uraian": "SPJ BOSDA", "tribulan": "Tribulan 1-4", "keterangan": "-", "wilayah": ["Kec. Mojowarno", "Kec. Perak", "Kec. Ngoro", "Kec Tembelang", "Kec. Sumobito", "Kec. Diwek", "Kec. Bareng", "Kec. Bandar Kedungmulyo", "Kec. Ngusikan", "Kec. Peterongan", "Kec. Kesamben", "Kec. Jogoroto", "Kec. Jombang"]}], "5": [{"uraian": "LPJ BOSDA", "tribulan": "Tribulan 1", "keterangan": "SMP", "wilayah": ["Kec. Ngusikan", "Kec. Peterongan", "Kec. Mojowarno", "Kec. Jombang", "Kec. Ngoro", "Kec. Kudu", "Kec. Kesamben", "Kec. Ngoro", "Kec. Mojowarno", "Kec. Jombang", "Kec. Perak", "Kec. Kabuh", "Kec. Peterongan", "Kec. Plandaan", "Kec. Mojowarno", "Kec. Ngusikan", "Kec. Ngoro", "Kec. Peterongan", "Kec. Perak", "Kec. Mojowarno", "Kec. Mojoagung"]}, {"uraian": "Pertanyaan Bagi P. BOS / SLTA/BKSM", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "PROPOSAL BOS REG SMP", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "RKA DINAS PENDIDIKAN", "tribulan": "-", "keterangan": "-", "wilayah": []}], "6": [{"uraian": "LAP BOS", "tribulan": "Tribulan 1-4", "keterangan": "SMP", "wilayah": []}], "7": [{"uraian": "MPHD", "tribulan": "-", "keterangan": "-", "wilayah": []}], "8": [{"uraian": "-", "tribulan": "-", "keterangan": "-", "wilayah": []}], "9": [{"uraian": "LPJ BOSDA Th 2016", "tribulan": "Tribulan 1", "keterangan": "SMP", "wilayah": ["Kec. Peterongan"]}], "10": [{"uraian": "PERMOHONAN BKSM BOS Th 2016", "tribulan": "Proposal", "keterangan": "SLTA", "wilayah": []}]}, "2017": {"1": [{"uraian": "PENCAIRAN BOSDA", "tribulan": "Tribulan 4", "keterangan": "SD", "wilayah": []}], "2": [{"uraian": "SPJ LS", "tribulan": "Tribulan 1", "keterangan": "SD", "wilayah": ["Kec. Jombang", "Kec. Jogoroto", "Kec. Ngusikan", "Kec. Wonosalam", "Kec. Mojoagung", "Kec. Ngoro"]}], "3": [{"uraian": "LS", "tribulan": "Tribulan 1", "keterangan": "UPTD", "wilayah": ["Kec. Kudu", "Kec. Mojowarno", "Kec. Sumobito", "Kec. Tembelang", "Kec. Megaluh", "Kec. Bareng"]}], "4": [{"uraian": "LS", "tribulan": "Tribulan 1", "keterangan": "SD", "wilayah": ["Kec. Gudo", "Kec. Plandaan", "Kec. Diwek", "Kec. Jombang", "Kec. Perak", "Kec. Peterongan"]}], "5": [{"uraian": "SPJ LS", "tribulan": "Tribulan 3", "keterangan": "SD", "wilayah": ["Kec. Megaluh", "Kec. Wonosalam"]}, {"uraian": "SPJ LS", "tribulan": "Tribulan 2", "keterangan": "-", "wilayah": ["Kec. Peterongan", "Kec. Jogoroto", "Kec. Kabuh", "Kec. Kudu"]}], "6": [{"uraian": "LAP BOS JANUARI - DESEMBER Th. 2017", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Mojowarno", "Kec. Mojoagung", "Kec. Perak"]}, {"uraian": "SPJ LS TB 4 SD", "tribulan": "Tribulan 4", "keterangan": "SD", "wilayah": ["Kec. Mojowarno", "Kec. Gudo", "Kec. Wonosalam"]}], "7": [{"uraian": "DATA SISWA 2017 BOS MTS", "tribulan": "-", "keterangan": "-", "wilayah": []}], "8": [{"uraian": "SPJ TU TB 3 SD", "tribulan": "Tribulan 3", "keterangan": "SD", "wilayah": ["Kec. Megaluh", "Kec. Wonosalam", "Kec. Diwek", "Kec. Perak", "Kec. Plandaan", "Kec. Ploso", "Kec. Gudo", "Kec. Jogoroto", "Kec. Bareng"]}], "9": [{"uraian": "LAPORAN BOS Januari - Desember 2017", "tribulan": "-", "keterangan": "SD", "wilayah": ["Kec. Bandar Kedungmulyo", "Kec. Jogoroto", "Kec. Gudo"]}], "10": [{"uraian": "PROPOSAL BOSDA Th. 2017", "tribulan": "-", "keterangan": "-", "wilayah": []}], "11": [{"uraian": "SPJ BOSDA Th 2017", "tribulan": "Tribulan 4", "keterangan": "SD", "wilayah": ["Kec. Bandar Kedungmulyo", "Kec. Ngusikan", "Kec. Sumobito", "Kec. Peterongan", "Kec. Diwek", "Kec. Gudo"]}], "12": [{"uraian": "PROPOSAL BOSDA Th 2017", "tribulan": "-", "keterangan": "-", "wilayah": []}], "13": [{"uraian": "SPJ LS TB 1 SD", "tribulan": "Tribulan 1", "keterangan": "SD", "wilayah": ["Kec. Kesamben", "Kec. Bandar Kedungmulyo", "Kec. Ploso"]}, {"uraian": "RKA", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Wonosalam", "Kec. Bareng"]}], "14": [{"uraian": "SPJ TU", "tribulan": "Tribulan 1", "keterangan": "SD", "wilayah": ["Kec. Gudo", "Kec. Ngusikan", "Kec. Jogoroto", "Kec. Ploso", "Kec. Kabuh", "Kec. Diwek"]}], "15": [{"uraian": "LAPORAN BLANKO BOS Th. 2017", "tribulan": "Tribulan 1", "keterangan": "SD", "wilayah": []}], "16": [{"uraian": "LAP BOS Th 2017", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Megaluh", "Kec. Tembelang"]}, {"uraian": "SPJ LS Th 2017", "tribulan": "Tribulan 2", "keterangan": "SD", "wilayah": ["Kec. Plandaan", "Kec. Mojoagung"]}], "17": [{"uraian": "SPJ TU", "tribulan": "Tribulan 1", "keterangan": "-", "wilayah": []}], "18": [{"uraian": "LAP BOS JAN - DES", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Ploso"]}, {"uraian": "SPJ TU", "tribulan": "Tribulan 1", "keterangan": "-", "wilayah": ["UPTD Peterongan", "UPTD Bareng"]}, {"uraian": "SPPD", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "LAP K-7 SMP MEGALUH", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Megaluh"]}, {"uraian": "BPPDGS", "tribulan": "-", "keterangan": "SMP", "wilayah": []}], "19": [{"uraian": "BERKAS SPJ TU", "tribulan": "Tribulan 4", "keterangan": "SD", "wilayah": ["Kec. Kabuh", "Kec. Jogoroto", "Kec. Kesamben", "Kec. Tembelang", "Kec. Ploso", "Kec. Megaluh", "Kec. Peterongan", "Kec. Bareng", "Kec. Bandar Kedungmulyo", "Kec. Perak"]}], "20": [{"uraian": "LAP BOSREG BULAN JANUARI  - DESEMBER", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Mojowarno", "Kec. Diwek", "Kec. Megaluh"]}], "21": [{"uraian": "PENGAJUAN TU", "tribulan": "Tribulan 1", "keterangan": "-", "wilayah": ["UPTD Bareng UPTD Mojowarno UPTD Bandar Kedungmulyo UPTD Kudu UPTD Ngoro UPTD Tembelang"]}], "22": [{"uraian": "LAP LI", "tribulan": "-", "keterangan": "TK", "wilayah": []}, {"uraian": "BPPDGS", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ BOS", "tribulan": "-", "keterangan": "SD", "wilayah": []}], "23": [{"uraian": "LAP BOS", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Kesamben", "Kec. Mojowarno"]}, {"uraian": "SPJ LS", "tribulan": "Tribulan 2", "keterangan": "-", "wilayah": ["Kec. Wonosalam", "Kec. Diwek", "Kec. Tembelang"]}], "24": [{"uraian": "DINAS PENDIDIKAN", "tribulan": "-", "keterangan": "-", "wilayah": []}], "25": [{"uraian": "SPJ LS BOSDA Th 2017", "tribulan": "Tribulan 2", "keterangan": "SD", "wilayah": ["UPTD Bareng", "UPTD Gudo", "UPTD Kesamben", "UPTD Sumobito", "UPTD Ngoro"]}, {"uraian": "SPJ LS BOSDA Th 2017", "tribulan": "Tribulan 4", "keterangan": "SD", "wilayah": ["UPTD Ngoro"]}, {"uraian": "Laporan Bos Buku Th 2017", "tribulan": "-", "keterangan": "-", "wilayah": []}], "26": [{"uraian": "LAP BOS BULAN JANUARI - OKTOBER", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Peterongan", "Kec. Kabuh"]}, {"uraian": "BPPDGS JANUARAI - JUNI", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "REKAP DATA LI PAUD", "tribulan": "-", "keterangan": "-", "wilayah": []}], "27": [{"uraian": "SPJ TU", "tribulan": "TB 2", "keterangan": "-", "wilayah": ["Kec. BandarKM", "Kec. Kabuh", "Kec. Jogoroto", "Kec. Megaluh", "Kec. Mojowarno", "Kec. Tembelang", "Kec. Ngusikan"]}]}, "2018": {"1": [{"uraian": "SPJ LS", "tribulan": "TRIBULAN 3 DAN 4", "keterangan": "SD", "wilayah": []}], "2": [{"uraian": "LAPORAN REALISASI", "tribulan": "-", "keterangan": "SD", "wilayah": ["Kec. Ngusikan", "Kec. Peterongan", "Kec. Bareng"]}], "3": [{"uraian": "LAPORAN REALISASI BOS", "tribulan": "-", "keterangan": "SD", "wilayah": ["Kec. Bareng", "Kec. Ngusikan", "Kec. Perak"]}], "4": [{"uraian": "-", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Megaluh", "Kec. Diwek", "Kec. Kesamben", "Kec. Jombang", "Kec. Ngoro", "Kec. Kabuh", "Kec. Mojowarno"]}], "5": [{"uraian": "LAPORAN BOS", "tribulan": "-", "keterangan": "SD", "wilayah": ["Kec. Tembelang"]}], "6": [{"uraian": "LAPORAN REALISASI BOS", "tribulan": "-", "keterangan": "SD", "wilayah": ["Kec. Perak", "Kec. Sumobito"]}], "7": [{"uraian": "-", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Tembelang", "Kec. Kabuh", "Kec. Wonosalam", "Kec. Ngoro", "Kec. Peterongan", "Kec. Mojoagung", "Kec. Bandar Kedungmulyo", "Kec. Jombang", "Kec. Diwek"]}, {"uraian": "SPJ LS", "tribulan": "TRIBULAN 1", "keterangan": "SD", "wilayah": []}, {"uraian": "RKA BOSDA PERUBAHAN", "tribulan": "-", "keterangan": "-", "wilayah": []}], "8": [{"uraian": "SPJ BOS", "tribulan": "TRIBULAN 2 DAN 3", "keterangan": "SD", "wilayah": []}, {"uraian": "SPJ BOS", "tribulan": "-", "keterangan": "SD", "wilayah": []}, {"uraian": "SPJ BOS", "tribulan": "-", "keterangan": "SMP", "wilayah": []}, {"uraian": "BPPDGS", "tribulan": "-", "keterangan": "SD", "wilayah": []}], "9": [{"uraian": "SPJ TU TB 4 SD", "tribulan": "TRIBULAN 4", "keterangan": "SD", "wilayah": ["Kec. Jogoroto", "Kec. Bandar Kedungmulyo", "Kec. Bareng", "Kec. Kabuh", "Kec. Diwek", "Kec. Mojowarno", "Kec. Gudo", "Kec. Jkudu", "Kec. Kesamben", "Kec. Plandaan", "Kec. Mojoagung", "Kec. Peterongan", "Kec. Sumobito", "Kec. Perak"]}, {"uraian": "SPJ LS", "tribulan": "TRIBULAN 1", "keterangan": "SD", "wilayah": ["Kec. Ngusikan", "Kec. Mojoagung", "Kec. Jogoroto", "Kec. Peterongan", "Kec. Ploso"]}], "10": [{"uraian": "LAPORAN BOSDA", "tribulan": "TRIBULAN 1 DAN 2", "keterangan": "SMP", "wilayah": []}, {"uraian": "LAPORAN BOSDA", "tribulan": "TRIBULAN 2", "keterangan": "SD", "wilayah": []}], "14": [{"uraian": "PROPOSAL HIBAH BPPDGS", "tribulan": "-", "keterangan": "SD", "wilayah": []}, {"uraian": "SPJ TU", "tribulan": "TRIBULAN 1", "keterangan": "-", "wilayah": ["Kec. Perak", "Kec. Tembelang", "Kec. Jombang", "Kec. Kudu"]}, {"uraian": "LEMBAR LAPORAN INDIVIDU  RA SD/MI", "tribulan": "-", "keterangan": "-", "wilayah": []}], "15": [{"uraian": "LAP BOS", "tribulan": "TRIBULAN 1 DAN 2", "keterangan": "-", "wilayah": ["Kec. Kesamben", "Kec. Ploso", "Kec. Bareng", "Kec. Sumobito"]}, {"uraian": "PROPOSAL DANA HIBAH BOS", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "CAMPURAN LAPORAN", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "PIAGAM", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ TU", "tribulan": "-", "keterangan": "-", "wilayah": []}], "16": [{"uraian": "SPJ LS", "tribulan": "TRIBULAN 1", "keterangan": "-", "wilayah": ["Kec. Plandaan", "Kec. Megaluh", "Kec. Bandar KedungMulyo"]}, {"uraian": "SPJ LS", "tribulan": "TRIBULAN 2", "keterangan": "-", "wilayah": ["Kec. Gudo", "Kec. Diwek", "Kec. Bandar KedungMulyo", "Kec. Perak", "Kec. Wonosalam", "Kec. Jombang", "Kec. Kudu", "Kec. Bareng"]}], "17": [{"uraian": "SPJ LS", "tribulan": "TRIBULAN 4", "keterangan": "-", "wilayah": ["Kec. Ngoro", "Kec. Mojowarno"]}], "18": [{"uraian": "SPJ TU", "tribulan": "TRIBULAN", "keterangan": "-", "wilayah": ["Kec. Jombang", "Kec. Mojoagung", "Kec. Gudo", "Kec. Perak", "Kec. Megaluh", "Kec. Ngoro", "Kec. Jogoroto", "Kec. Bareng", "Kec. Peterongan", "Kec. Plandaan", "Kec. Kabuh", "Kec. Tembelang"]}, {"uraian": "TS MARET", "tribulan": "TRIBULAN 1", "keterangan": "-", "wilayah": ["Kec. Tembelang"]}], "19": [{"uraian": "SPJ BOSDA", "tribulan": "TRIBULAN 2", "keterangan": "-", "wilayah": ["Kec. Ngoro", "Kec. Diwek", "Kec. Megaluh", "Kec. Gudo"]}, {"uraian": "SPJ BOSDA", "tribulan": "TRIBULAN 1", "keterangan": "-", "wilayah": ["Kec. Jombang", "Kec. Ploso"]}, {"uraian": "SPJ BOSDA", "tribulan": "TRIBULAN 4", "keterangan": "-", "wilayah": ["Kec. Jombang"]}, {"uraian": "LAP BOSDA", "tribulan": "TRIBULAN 1", "keterangan": "SMP", "wilayah": []}], "20": [{"uraian": "SPJ BOSDA", "tribulan": "TRIBULAN 2", "keterangan": "MI/SD", "wilayah": []}, {"uraian": "SPJ BOSDA", "tribulan": "TRIBULAN 2", "keterangan": "SWASTA", "wilayah": []}, {"uraian": "LAP BOS MADIN SEMESTER 1", "tribulan": "-", "keterangan": "GURU", "wilayah": []}], "21": [{"uraian": "LAP BOS SD", "tribulan": "TB 1 DAN 2", "keterangan": "SD", "wilayah": ["Kec. Bareng", "Kec. Gudo", "Kec. Bandar KedungMulyo", "Kec. Ngoro", "Kec. Jogoroto"]}, {"uraian": "LAP  BOSDA", "tribulan": "TB 3", "keterangan": "SD", "wilayah": ["Kec. Bareng", "Kec. Jombang", "Kec. Sumobito", "Kec. Peterongan", "Kec. Diwek"]}, {"uraian": "LAP BOSDA", "tribulan": "TB 3", "keterangan": "SMP/MTS", "wilayah": []}, {"uraian": "PERMOHONAN DANA TU BOSDA", "tribulan": "TB 1", "keterangan": "-", "wilayah": []}], "22": [{"uraian": "LAP BOSREG", "tribulan": "BULAN JAN-JUNI", "keterangan": "-", "wilayah": ["Kec. Ngusikan", "Kec. Mojowarno", "Kec. Kabuh", "Kec. Plandaan", "Kec. Diwek", "Kec. Ngoro", "Kec. Megaluh", "Kec. Peterongan", "Kec. Kudu", "Kec. Gudo", "Kec. Bareng", "Kec. Perak"]}], "23": [{"uraian": "RKA PERUBAHAN BOS SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Wonosalam", "Kec. Peterongan", "Kec. Kesamben", "Kec. Plandaan", "Kec. Tembelang", "Kec. Ploso", "Kec. Perak", "Kec. Sumobito", "Kec. Jogoroto", "Kec. Bandar Kedungmulyo", "Kec. Kabuh", "Kec. Ngoro", "Kec. Gudo"]}, {"uraian": "PROPOSAL HIBAH BPPDGS", "tribulan": "-", "keterangan": "-", "wilayah": []}], "24": [{"uraian": "LAP BOS JANUARI - JUNI", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Ngoro", "Kec. Mojowarno", "Kec. Jogoroto", "Kec. Kabuh"]}, {"uraian": "SPJ BOSDA SWASTA TB 1", "tribulan": "TB 1", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ BOS", "tribulan": "TB 1", "keterangan": "-", "wilayah": []}], "25": [{"uraian": "MADIN SEMESTER 1 DAN 2", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "LPJ BOS SMP", "tribulan": "TB 3", "keterangan": "-", "wilayah": []}], "26": [{"uraian": "SPJ LS SD", "tribulan": "TB 2", "keterangan": "-", "wilayah": ["Kec. Mojowarno", "Kec. Ngoro", "Kec. Wonosalam", "Kec. Ngusikan", "Kec. Kudu", "Kec. Jombang", "Kec. Peterongan", "Kec. Diwek", "Kec. Ploso", "Kec. Kesamben"]}], "27": [{"uraian": "LAPORAN BOSDA NO 0-200 SD", "tribulan": "TB 1", "keterangan": "-", "wilayah": []}, {"uraian": "LAPORAN BOSDA NO 0-200 SD", "tribulan": "TB 3", "keterangan": "-", "wilayah": []}, {"uraian": "LAPORAN BOSDA NO 0-200 SD", "tribulan": "TB 4", "keterangan": "-", "wilayah": []}, {"uraian": "RKA PERUBAHAN SLB", "tribulan": "-", "keterangan": "-", "wilayah": []}], "28": [{"uraian": "SPJ LS", "tribulan": "TB 3", "keterangan": "-", "wilayah": ["Kec. Diwek", "Kec. Tembelang", "Kec. Ploso", "Kec. Gudo", "Kec. Jogoroto", "Kec. Kabuh", "Kec. Sumobito"]}], "29": [{"uraian": "SPJ LS SD", "tribulan": "TB 4", "keterangan": "-", "wilayah": ["Kec. Peterongan", "Kec. Gudo", "Kec. Diwek", "Kec. Tembelang", "Kec. Kabuh", "Kec. Plandaan", "Kec. Perak", "Kec. Mojoagung"]}, {"uraian": "SPJ LS SD", "tribulan": "TB 2", "keterangan": "-", "wilayah": ["Kec. Plandaan", "Kec. Ploso", "Kec. Perak", "Kec. Megaluh", "Kec. Tembelang", "Kec. Jogoroto"]}], "30": [{"uraian": "SPJ TU SD", "tribulan": "TB 1", "keterangan": "-", "wilayah": ["Kec. Wonosalam", "Kec. Bandar km", "Kec. diwek", "Kec. megaluh", "Kec. Jombang", "Kec. Bareng", "Kec. Perak"]}, {"uraian": "SPJ LS", "tribulan": "TB 3", "keterangan": "-", "wilayah": ["Kec. Megaluh", "Kec. Peterongan", "Kec. Ploso"]}, {"uraian": "SPJ LS", "tribulan": "TB 3", "keterangan": "-", "wilayah": ["Kec. Megaluh", "Kec. Peterongan", "Kec. Ploso"]}, {"uraian": "PROPOSAL HIBAH BPPPDGS", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "UPTD PLOSO", "tribulan": "-", "keterangan": "-", "wilayah": []}]}, "2019": {"1": [{"uraian": "BOSREG TB 1 SD", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "LPJ BOSDA TB 3 SD", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "BOSDA GU SD", "tribulan": "-", "keterangan": "-", "wilayah": []}], "2": [{"uraian": "SPJ BOSDA TB 3 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Bandar Kedungmulyo", "Kec.Mojoagung", "Kec.Mojowarno", "Kec.Perak", "Kec.Diwek", "Kec.Kudu", "Kec.Wonosalam"]}], "3": [{"uraian": "SPJ LS TB 3  SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Mojowarno", "Kec. Sumobito", "Kec. Ngoro", "Kec. Diwek", "Kec. Kudu", "Kec. Bareng", "Kec. Wonosalam", "Kec. Kesamben"]}, {"uraian": "RKAP BOSDA", "tribulan": "-", "keterangan": "-", "wilayah": ["Wilker Jombang", "Wilker Jogoroto", "Wilker Wonosalam"]}], "4": [{"uraian": "SPJ TB 3", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Tembelang", "Kec. Kesamben", "Kec. Jombang", "Kec. Plandaan", "Kec. Mojowarno", "Kec. Wonosalam", "Kec. Gudo", "Kec. Ngusikan", "Kec. Kabuh"]}], "5": [{"uraian": "SPJ TU TB 2 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Wonosalam", "Kec. Plandaan", "Kec. Tembelang", "Kec. Bareng", "Kec. Ngoro", "Kec. Perak", "Kec. Megaluh", "Kec. Mojowarno", "Kec. Kudu", "Kec. Jombang", "Kec. Kesamben"]}], "6": [{"uraian": "BOSDA TB 3 SD dan SMP", "tribulan": "-", "keterangan": "-", "wilayah": []}], "7": [{"uraian": "SPJ LS TB 1 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Perak", "Kec. Tembelang", "Kec. Megaluh", "Kec. Wonosalam", "Kec. Jogoroto", "Kec. Kesamben", "Kec. Ngusikan", "Kec. Sumobito", "Kec. Ploso", "Kec. Mojoagung"]}], "8": [{"uraian": "BOSREG SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Jombang", "Kec. Bareng"]}], "9": [{"uraian": "SPJ BOSDA TB 4 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["No 101 - 350"]}], "10": [{"uraian": "SPJ LS TB 3 SD", "tribulan": "-", "keterangan": "-", "wilayah": []}], "11": [{"uraian": "SPJ LS TB 1SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Jogoroto", "Kec. Plandaan", "Kec. Mojowarno", "Kec. Gudo", "Kec. Megaluh", "Kec. Jombang", "Kec. Bandar Kedungmulyo", "Kec. Diwek", "Kec. Kudu", "Kec. Ngoro"]}], "12": [{"uraian": "SPJ TU TB 2 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Mojowarno", "Kec. Ploso", "Kec. Diwek", "Kec. Ngusikan", "Kec. Kabuh", "Kec. Sumobito", "Kec. Jogoroto", "Kec. Peterongan", "Kec. Mojoagung", "Kec. Bandar Kedungmulyo", "Kec. Jombang", "Kec. Gudo"]}], "13": [{"uraian": "PROPOSAL REHAB SD", "tribulan": "-", "keterangan": "-", "wilayah": []}], "14": [{"uraian": "SPJ TU BOSDA TB 2", "tribulan": "-", "keterangan": "-", "wilayah": []}], "15": [{"uraian": "LPJ BOSDA TB 3 SD NO 1-300", "tribulan": "-", "keterangan": "-", "wilayah": []}], "16": [{"uraian": "BOSDA GU TB 3 SMP", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Peterongan", "Kec. Jombang"]}], "17": [{"uraian": "SPJ BOSDA TB 2 SD", "tribulan": "-", "keterangan": "-", "wilayah": []}], "18": [{"uraian": "PI'I SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Kabuh", "Kec. Ploso", "Kec. Gudo"]}, {"uraian": "LAPORAN BOS  Jan - Maret SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Sumobito", "Kec. Plandaan", "Kec. Bandar Kedungmulyo", "Kec. Jombang", "Kec. Tembelang", "Kec. Kudu", "Kec. Ngoro"]}], "19": [{"uraian": "PROPOSAL HIBAH No. 1-40", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "2. BPPDGS MADIN ULA No. 1-50", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "Daftar Penerima BOSDA TK SD/SMP DINAS TB 2", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ BOSDA LS TB 4", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Perak", "Kec. Ngoro", "Kec. Sumobito", "Kec. Kudu", "Kec. Jombang", "Kec. Mojoagung"]}], "20": [{"uraian": "LAP BOS TB 1 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Jombang", "Kec. Bareng", "Kec. Bandar Kedungmulyo", "Kec. Perak", "Kec. Ngusikan", "Kec. Ngoro", "Kec. Megaluh", "Kec. Mojoagung", "Kec. Tembelang", "Kec. Mojowarno", "Kec. Diwek"]}, {"uraian": "LAP BOS TB 2 SD", "tribulan": "-", "keterangan": "-", "wilayah": []}], "22": [{"uraian": "SPJ BOSDA LS TB 4 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Wonosalam", "Kec.Tembelang", "Kec. Kabuh", "Kec. Gudo", "Kec. Bareng", "Kec. Sumobito"]}, {"uraian": "SPJ BOS LS TB 2 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Kabuh", "Kec. Bareng"]}], "23": [{"uraian": "SPJ BOSDA TB 4 SD", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ BOSDA TB 3 SMP", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ BOSDA TB 4 SMP", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "BOSDA GU TB 2 SMP N 1 JOMBANG", "tribulan": "-", "keterangan": "-", "wilayah": []}], "24": [{"uraian": "Realisasi BOS TB 2 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Wilker Kabuh bBendel 1"]}, {"uraian": "LAPORAN BOS TB I SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Jogoroto"]}, {"uraian": "LAP BOS TB 2 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec, Kesamben", "Kec. Mojowarno", "Kec. Jogoroto"]}, {"uraian": "BOS K-7 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Wilkerdik Kec. Ngusikan TB 2", "Wilkerdik Kec. Perak TB 2", "Wilkerdik Kec. Kabuh TB 4"]}], "25": [{"uraian": "SPJ LS TB 2 SD", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ BOSDA TB 3 SD", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "LAPORAN BOSDA TB 4 SMP", "tribulan": "-", "keterangan": "-", "wilayah": []}], "26": [{"uraian": "LAPORAN BOS SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Plandaan", "Kec,. Diwek", "Kec. Mojowarno", "Kec. Ngusikan", "Kec. Ngoro", "Kec. Perak", "Kec. Bareng"]}], "27": [{"uraian": "LAPORAN BOSDA TB 1 SMP", "tribulan": "-", "keterangan": "-", "wilayah": []}], "28": [{"uraian": "SPJ BOSDA TB 2 SMP", "tribulan": "-", "keterangan": "-", "wilayah": []}], "29": [{"uraian": "Laporan Pertanggung  Jawwaban Honorarium Ustadz/Ustadzah BPPDGS Semester 1", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ BOSDA TB 4 Swasta No. 401-450", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "LPJ BOSDA TB 2", "tribulan": "-", "keterangan": "-", "wilayah": []}], "30": [{"uraian": "Laporan Pertanggung Jawaban (LPJ) TB 1 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Mojoagung", "Kec. Peterongan", "Kec. Mojowarno", "Kec. Ngusikan", "Kec. Perak", "Kec. Plandaan", "Kec. Sumobito", "Kec. Ploso"]}, {"uraian": "LPJ BOSDA Juli-September SMP", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ LS TB 4 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Bandar Kedungmulyo"]}], "31": [{"uraian": "BOSREG SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Kudu"]}, {"uraian": "BOSREG SD Januari-Desember", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Sumobito"]}], "32": [{"uraian": "MADIN WUSTHO SD", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "DANA BOSREG  SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Wonosalam"]}, {"uraian": "LLAPORAN BOS OKTOBER 2019", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Ngoro"]}, {"uraian": "BOSREG NOVEMBER SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Perak"]}, {"uraian": "BOSREG TB 2 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Kudu"]}], "33": [{"uraian": "LAPORAN BOS 1 Tahun SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Ngoro", "Kec. Wonosalam", "Kec. Sumobito", "Kec. Peterongan"]}], "34": [{"uraian": "LAPORAN REALISASI BOSREG SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Bareng", "Kec. Mojowarno", "Kec. Perak", "Kec. Ngusikan", "Kec. Jogoroto", "Kec. Megaluh"]}, {"uraian": "TB 1-4 SD", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "Arsip Legalisir Ijazah Calon Kepala Desa", "tribulan": "-", "keterangan": "-", "wilayah": []}], "35": [{"uraian": "LAPORSN BOSREG", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Plandaan", "Kec. Bareng", "Kec. Jombang", "Kec. Ngusikan", "Kec. Diwek", "Kec. Megaluh", "Kec. Tembelang", "Kec. Bandar Kedungmulyo"]}], "36": [{"uraian": "LAPORAN BOSREG", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Megaluh", "Kec.Ngoro", "Kec.Jombang", "Kec.Mojoagung", "Kec. Diwek", "Kec. Perak", "Kec. Gudo"]}, {"uraian": "Serapan BOS Jul SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Sumobito", "Kec.Ngoro", "Kec. Kabuh"]}], "37": [{"uraian": "SPJ BOSDA  TB1 MTSN", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "LPJ  BOSDA TB 1 MTSN", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Perak"]}, {"uraian": "LPJ BOSDA TB 1 SDLB", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Megaluh"]}], "38": [{"uraian": "LAPORAN BOS Januari - Desember", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Mojowarno", "Kec. Wonosalam", "Kec. Kudu"]}], "39": [{"uraian": "LAP BOS JANUARI - DESEMBER SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Mojoagung", "Kec. Jogoroto", "Kec. Ngusikan"]}], "40": [{"uraian": "LAP BOS TB 4  MTS / SMP", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Jombang", "Kec. Mojoagung", "Kec. Kesamben", "Kec. Diwek", "Kec. Sumobito", "Kec. Ploso"]}, {"uraian": "LPJ BOSDA TB 3 SD", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "Daftar Penerima BOSDA SD/SMP/SWASTA/SDLB/MI/MTS TB 4", "tribulan": "-", "keterangan": "-", "wilayah": []}], "41": [{"uraian": "SPJ BPPDGS MADIN ULA SEMETER 2  NO 51- 102", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ BPPDGS MADIN ULA SEMETER 1  NO 51- 102", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "MADIN WUSTHO SEMESTER 1 N0 1-50", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "MADIN WUSTHO SEMESTER 2 N0 1-50", "tribulan": "-", "keterangan": "-", "wilayah": []}], "42": [{"uraian": "SPJ BOSDA TU TB 4", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ BOSDA LS TB 4", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Kabuh", "Kec. Diwek", "Kec. Plandaan", "Kec. Ngoro", "Kec. Mojowarno"]}, {"uraian": "PROPOSAL BOSDA", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "LAP PENGGUNAAN DANA APRIL-JUNI", "tribulan": "-", "keterangan": "-", "wilayah": []}], "43": [{"uraian": "SPJ BOSREG TB 4 NO 52- 100", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "LAP BPPDGS", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "BERKAS RUSAK", "tribulan": "-", "keterangan": "-", "wilayah": []}], "44": [{"uraian": "SP BOSDA LEMBAGA SWASTA TB 4  NO 101-450", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ BOSDA TB 1 - 4 SMP", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "BERKAS CAMPURAN PAK DIYANTO", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ BPPDGS SEM 2 MADIN WUSTHO 41-82", "tribulan": "-", "keterangan": "-", "wilayah": []}], "45": [{"uraian": "SPJ TU TB 1", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Gudo", "Kec. Tembelang", "Kec. Diwek", "Kec. Mojoagung", "Kec. Sumobito", "Kec. Wonosalam", "Kec. Bareng", "Kec. Bandar Kedungmulyo", "Kec. Ngoro"]}, {"uraian": "PROPOSAL HIBAH No. 1-20 COPY SD", "tribulan": "-", "keterangan": "-", "wilayah": []}, {"uraian": "SPJ LS BOSDA TB 2", "tribulan": "-", "keterangan": "-", "wilayah": []}], "46": [{"uraian": "LAPORAN SERAPAN BOS TB 1", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Mojowarno"]}, {"uraian": "SPJ SERAPAN BOS TB 2", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Mojoagung"]}, {"uraian": "LAPORAN SERAPAN BOS TB 3 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Mojowarno", "Kec. Plandaan", "Kec. Kabuh", "Kec. Ngoro", "Kec. Kesamben", "Kec. Sumobito"]}], "47": [{"uraian": "NOTISI HASIL MANOV DANA BOS", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Kudu"]}, {"uraian": "LAPORAN REALISASI BOS BULAN AGUSTUS  SEPTEMBER, OKTOBER,DESEMBER", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Plandaan", "Kec. Gudo", "Kec. Ngoro", "Kec. Perak", "Kec. Bareng"]}, {"uraian": "SPP BOSDA LS TB 2 SDN PETERONGAN 1", "tribulan": "-", "keterangan": "-", "wilayah": []}], "48": [{"uraian": "LAP BOS TB 1 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Mojoagung", "Kec. Ngusikan", "Kec. Ploso", "Kec. Gudo", "Kec. Tembelang", "Kec. Jombang", "Kec. Wonosalam"]}], "49": [{"uraian": "LAP REALISASI BOS TB 1 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Sumobito"]}, {"uraian": "LAP REALISASI BOS TB 2 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Ngoro", "Kec. Tembelang", "Kec. Kabuh", "Kec. Plandaan"]}, {"uraian": "LAP REALISASI BOS TB 4 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Gudo", "Kec. Kabuh", "Kec. Ngoro"]}], "50": [{"uraian": "LAPRAN BOS SD JAN-DES", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Kesamben", "Kec. Perak", "Kec. Plandaan", "Kec. Kabuh"]}], "51": [{"uraian": "LAP BOS SD JAN- JUN", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Jombang", "Kec. Mojoagung", "Kec. Ngoro", "Kec. Tembelang", "Kec. Bareng", "Kec. Plandaan", "Kec. Kabuh", "Kec. Ngusikan", "Kec. Diwek", "Kec. Mojowarno", "Kec. Ploso"]}, {"uraian": "LPJ BOS SMP TB 4", "tribulan": "-", "keterangan": "-", "wilayah": []}], "52": [{"uraian": "SPJ LS TB 1 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Jombang", "Kec. Perak", "Kec. Bareng", "Kec. Mojoagung", "Kec. Kesamben", "Kec. Jombang"]}, {"uraian": "SPJ LS TB 2  SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Bandar Kedungmulyo", "Kec. Ngusikan", "Kec. Plandaan", "Kec. Mojoagung", "Kec. Megaluh", "Kec. Gudo", "Kec. Kesamben"]}, {"uraian": "SPJ LS TB 4 SD", "tribulan": "-", "keterangan": "-", "wilayah": ["Kec. Megaluh"]}]}};
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBULtzHZXRiAZjt_cJXD5rBsM8ouz6pIOo",
+      authDomain: "arsip-dinas-1.firebaseapp.com",
+      projectId: "arsip-dinas-1",
+      storageBucket: "arsip-dinas-1.firebasestorage.app",
+      messagingSenderId: "880731954455",
+      appId: "1:880731954455:web:8182b7d1182568ebb16b52",
+      measurementId: "G-R890XKGSMR"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const dbCloud = getFirestore(app);
+
+    let db = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    let currentYear = "2015";
+    let formSubs = [];
+    let resetTimer = null;
+    let cloudStatus = "Menyinkronkan...";
+    let cloudOk = false;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2500);
+    }
+
+
+    // === Penyimpanan Lokal Permanen 1 Device (IndexedDB + localStorage) ===
+    const IDB_NAME = "arsip_lab_ipa_local_db";
+    const IDB_STORE = "years_store";
+    const LOCAL_MODE_KEY = "arsip_lab_ipa_local_only_mode";
+    const LOCAL_UPDATED_KEY = "arsip_lab_ipa_local_updated_at";
+    let lastLocalUpdate = 0;
+    const PENDING_QUEUE_KEY = "arsip_lab_ipa_pending_queue_v1";
+    let pendingQueue = {}; // { [year]: { type: "set" | "reset", updatedAt: number } }
+    let isFlushingQueue = false;
+
+    function loadPendingQueue() {
+      try {
+        const raw = localStorage.getItem(PENDING_QUEUE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") pendingQueue = parsed;
+        }
+      } catch (e) {}
+    }
+
+    function savePendingQueue() {
+      try {
+        localStorage.setItem(PENDING_QUEUE_KEY, JSON.stringify(pendingQueue));
+      } catch (e) {}
+    }
+
+    function getPendingCount() {
+      return Object.keys(pendingQueue).length;
+    }
+
+    function markPendingYear(yr, type = "set") {
+      pendingQueue[String(yr)] = { type, updatedAt: Date.now() };
+      savePendingQueue();
+    }
+
+    function clearPendingYear(yr) {
+      delete pendingQueue[String(yr)];
+      savePendingQueue();
+    }
+
+    function openLocalIDB() {
+      return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) return reject(new Error("IndexedDB tidak tersedia"));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const idb = req.result;
+          if (!idb.objectStoreNames.contains(IDB_STORE)) {
+            idb.createObjectStore(IDB_STORE, { keyPath: "year" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function savePermanentLocal(dataObj) {
+      const now = Date.now();
+      lastLocalUpdate = now;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataObj));
+        localStorage.setItem(LOCAL_UPDATED_KEY, String(now));
+      } catch (e) {}
+      try {
+        const idb = await openLocalIDB();
+        const tx = idb.transaction(IDB_STORE, "readwrite");
+        const store = tx.objectStore(IDB_STORE);
+        store.clear();
+        Object.keys(dataObj || {}).forEach(yr => {
+          store.put({ year: String(yr), bags: dataObj[yr] || {}, updatedAt: now });
+        });
+        await new Promise((res, rej) => {
+          tx.oncomplete = res;
+          tx.onerror = () => rej(tx.error);
+        });
+      } catch (e) {}
+    }
+
+    async function loadPermanentLocal() {
+      let loaded = null;
+      try {
+        const idb = await openLocalIDB();
+        const tx = idb.transaction(IDB_STORE, "readonly");
+        const store = tx.objectStore(IDB_STORE);
+        const rows = await new Promise((res, rej) => {
+          const r = store.getAll();
+          r.onsuccess = () => res(r.result || []);
+          r.onerror = () => rej(r.error);
+        });
+        if (rows.length) {
+          loaded = {};
+          let maxTs = 0;
+          rows.forEach(row => {
+            loaded[String(row.year)] = row.bags || {};
+            if (row.updatedAt && row.updatedAt > maxTs) maxTs = row.updatedAt;
+          });
+          if (maxTs > lastLocalUpdate) lastLocalUpdate = maxTs;
+        }
+      } catch (e) {}
+
+      if (!loaded) {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) loaded = JSON.parse(raw);
+          const ts = Number(localStorage.getItem(LOCAL_UPDATED_KEY) || 0);
+          if (ts > lastLocalUpdate) lastLocalUpdate = ts;
+        } catch (e) {}
+      }
+      return loaded;
+    }
+
+    function saveLocalCache() {
+      savePermanentLocal(db);
+    }
+
+    function loadLocalCache() {
+      try {
+        lastLocalUpdate = Number(localStorage.getItem(LOCAL_UPDATED_KEY) || 0);
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) db = JSON.parse(saved);
+      } catch (e) {}
+    }
+
+    async function seedDefaultToCloudIfEmpty(snapshot) {
+      if (!snapshot.empty) return;
+      const batch = writeBatch(dbCloud);
+      Object.keys(DEFAULT_DATA).forEach(yr => {
+        batch.set(doc(dbCloud, COLLECTION_NAME, String(yr)), {
+          year: String(yr),
+          bags: DEFAULT_DATA[yr]
+        });
+      });
+      await batch.commit();
+    }
+
+    function startCloudSync() {
+      loadLocalCache();
+      renderAll();
+      try {
+        const { collection } = window.__fsImports || {};
+      } catch (e) {}
+    }
+
+    // Use modular collection listener + permanent local fallback
+    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js").then(async ({ collection }) => {
+      const localData = await loadPermanentLocal();
+      if (localData && Object.keys(localData).length) {
+        db = localData;
+        const yrs = Object.keys(db).sort();
+        if (yrs.length && !db[currentYear]) currentYear = yrs[0];
+        renderAll();
+      }
+
+      onSnapshot(collection(dbCloud, COLLECTION_NAME), async (snap) => {
+        if (snap.empty) {
+          cloudStatus = "Mengisi data awal...";
+          cloudOk = true;
+          renderList();
+          try {
+            await seedDefaultToCloudIfEmpty(snap);
+            showToast("Data 2015–2019 tersimpan ke Firebase Cloud");
+          } catch (err) {
+            cloudStatus = "Lokal Permanen (Cek Rules)";
+            cloudOk = false;
+            renderList();
+          }
+          return;
+        }
+        loadPendingQueue();
+        const merged = {};
+        snap.forEach(d => {
+          const data = d.data() || {};
+          const yr = String(data.year || d.id);
+          merged[yr] = data.bags || {};
+        });
+        // Pertahankan perubahan lokal yang masih ada di antrean belum terkirim
+        Object.keys(pendingQueue).forEach(yr => {
+          if (db[yr] !== undefined) {
+            merged[yr] = db[yr];
+          }
+        });
+        db = merged;
+        await savePermanentLocal(db);
+        if (getPendingCount() > 0) {
+          await flushPendingQueue(true);
+        } else {
+          cloudStatus = "Cloud Aktif";
+          cloudOk = true;
+        }
+        const yrs = Object.keys(db).sort();
+        if (yrs.length && !db[currentYear]) currentYear = yrs[0];
+        renderAll();
+      }, async (err) => {
+        console.error(err);
+        const fallback = await loadPermanentLocal();
+        if (fallback && Object.keys(fallback).length) {
+          db = fallback;
+        }
+        cloudStatus = "Lokal Permanen (Firebase Error)";
+        cloudOk = false;
+        renderAll();
+      });
+    });
+
+    async function pushYearDoc(yStr, entry) {
+      if (entry && entry.type === "reset") {
+        await setDoc(doc(dbCloud, COLLECTION_NAME, yStr), {
+          year: yStr,
+          bags: DEFAULT_DATA[yStr] || {}
+        });
+      } else {
+        await setDoc(doc(dbCloud, COLLECTION_NAME, yStr), {
+          year: yStr,
+          bags: db[yStr] || {}
+        });
+      }
+    }
+
+    async function flushPendingQueue(showSuccessToast = false) {
+      if (isFlushingQueue) return;
+      loadPendingQueue();
+      const years = Object.keys(pendingQueue);
+      if (!years.length) {
+        if (navigator.onLine) {
+          cloudStatus = "Cloud Aktif";
+          cloudOk = true;
+          renderList();
+        }
+        return;
+      }
+      if (!navigator.onLine) {
+        cloudStatus = `Offline • Antrean (${years.length})`;
+        cloudOk = false;
+        renderList();
+        return;
+      }
+
+      isFlushingQueue = true;
+      cloudStatus = `Menyinkronkan (${years.length})...`;
+      renderList();
+
+      let syncedCount = 0;
+      for (const yStr of years) {
+        const entry = pendingQueue[yStr];
+        try {
+          await pushYearDoc(yStr, entry);
+          clearPendingYear(yStr);
+          syncedCount++;
+        } catch (err) {
+          console.error("Flush failed for", yStr, err);
+        }
+      }
+
+      isFlushingQueue = false;
+      const rem = getPendingCount();
+      if (rem === 0) {
+        cloudStatus = "Cloud Aktif";
+        cloudOk = true;
+        if (showSuccessToast && syncedCount > 0) {
+          showToast(`Sinyal aktif: ${syncedCount} tahun antrean berhasil masuk ke Firebase`);
+        }
+      } else {
+        cloudStatus = `Menunggu Sinkron (${rem})`;
+        cloudOk = false;
+      }
+      renderList();
+    }
+
+    async function syncYearToCloud(yr) {
+      await savePermanentLocal(db);
+      const yStr = String(yr);
+      markPendingYear(yStr, "set");
+
+      if (!navigator.onLine) {
+        cloudStatus = `Offline • Antrean (${getPendingCount()})`;
+        cloudOk = false;
+        showToast("Sinyal OFF: tersimpan lokal, otomatis masuk Firebase saat sinyal nyala");
+        renderList();
+        return;
+      }
+
+      try {
+        await pushYearDoc(yStr, pendingQueue[yStr]);
+        clearPendingYear(yStr);
+        cloudStatus = "Cloud Aktif";
+        cloudOk = true;
+        if (getPendingCount() > 0) {
+          await flushPendingQueue(true);
+        }
+      } catch (err) {
+        console.error(err);
+        cloudStatus = `Menunggu Sinkron (${getPendingCount()})`;
+        cloudOk = false;
+        showToast("Gagal kirim ke Cloud: masuk antrean, otomatis dicoba ulang");
+      }
+      renderList();
+    }
+
+    window.scrollToSection = function(id, navId) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.querySelectorAll(".mobile-nav button").forEach(b => b.classList.remove("active"));
+      const nav = document.getElementById(navId);
+      if (nav) nav.classList.add("active");
+    };
+
+    window.openResetModal = function() {
+      const modal = document.getElementById("resetModal");
+      const btn = document.getElementById("confirmResetBtn");
+      modal.classList.add("open");
+      let sec = 5;
+      btn.disabled = true;
+      btn.textContent = `Tunggu ${sec} detik...`;
+      clearInterval(resetTimer);
+      resetTimer = setInterval(() => {
+        sec--;
+        if (sec > 0) btn.textContent = `Tunggu ${sec} detik...`;
+        else {
+          clearInterval(resetTimer);
+          btn.disabled = false;
+          btn.textContent = "Ya, Reset Sekarang";
+        }
+      }, 1000);
+    };
+
+    window.closeResetModal = function() {
+      clearInterval(resetTimer);
+      document.getElementById("resetModal").classList.remove("open");
+    };
+
+    window.confirmReset = async function() {
+      db = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      await savePermanentLocal(db);
+      Object.keys(DEFAULT_DATA).forEach(yr => markPendingYear(yr, "reset"));
+
+      if (!navigator.onLine) {
+        cloudStatus = `Offline • Antrean (${getPendingCount()})`;
+        cloudOk = false;
+        showToast("Reset lokal tersimpan; otomatis sinkron ke Firebase saat sinyal nyala");
+      } else {
+        try {
+          const batch = writeBatch(dbCloud);
+          Object.keys(DEFAULT_DATA).forEach(yr => {
+            batch.set(doc(dbCloud, COLLECTION_NAME, String(yr)), {
+              year: String(yr),
+              bags: DEFAULT_DATA[yr]
+            });
+          });
+          await batch.commit();
+          Object.keys(DEFAULT_DATA).forEach(yr => clearPendingYear(yr));
+          cloudStatus = "Cloud Aktif";
+          cloudOk = true;
+          showToast("Data Cloud & backup lokal direset ke Excel awal (2015–2019)");
+        } catch (err) {
+          cloudStatus = `Menunggu Sinkron (${getPendingCount()})`;
+          cloudOk = false;
+          showToast("Reset lokal berhasil; masuk antrean sinkron Firebase");
+        }
+      }
+      const yrs = Object.keys(db).sort();
+      currentYear = yrs[0] || "2015";
+      window.clearForm();
+      renderAll();
+      window.closeResetModal();
+    };
+
+    function renderYearTabs() {
+      const el = document.getElementById("yearTabs");
+      const yrs = Object.keys(db).sort();
+      el.innerHTML = yrs.map(y =>
+        `<button class="tab-btn ${y === currentYear ? 'active' : ''}" onclick="switchYear('${y}')">${y}</button>`
+      ).join("") + `<button class="tab-btn add-yr" onclick="addYear()">+ Tambah Tahun</button>`;
+      document.getElementById("formYearLabel").textContent = currentYear;
+    }
+
+    window.switchYear = function(y) {
+      currentYear = y;
+      window.clearForm();
+      renderAll();
+    };
+
+    window.addYear = async function() {
+      const y = prompt("Masukkan tahun baru (contoh: 2020):");
+      if (!y) return;
+      const clean = y.trim();
+      if (!/^\d{4}$/.test(clean)) {
+        showToast("Masukkan 4 digit tahun yang valid");
+        return;
+      }
+      if (!db[clean]) db[clean] = {};
+      currentYear = clean;
+      await syncYearToCloud(clean);
+      renderAll();
+      showToast("Tahun " + clean + " tersimpan di Cloud");
+    };
+
+    function makeEmptySub() {
+      return { uraian: "", tribulan: "", keterangan: "", selected: [], custom: "" };
+    }
+
+    window.setSubTribulan = function(idx, val) {
+      formSubs[idx].tribulan = val === "-" ? "" : val;
+      renderSubForms();
+    };
+
+    window.setSubKet = function(idx, val) {
+      formSubs[idx].keterangan = val;
+      renderSubForms();
+    };
+
+    function renderSubForms() {
+      const cont = document.getElementById("subItemsContainer");
+      cont.innerHTML = formSubs.map((sub, idx) => {
+        const colorClass = `sub-color-${idx % 5}`;
+        return `
+        <div class="sub-form-box ${colorClass}">
+          <div class="sub-form-head">
+            <span>Isi Karung ke-${idx + 1}</span>
+            ${formSubs.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" onclick="removeSubItemBlock(${idx})">Hapus</button>` : ""}
+          </div>
+          <label>Uraian Isi <span class="opt-tag">(Opsional)</span></label>
+          <textarea oninput="formSubs[${idx}].uraian = this.value" placeholder="Contoh: SPJ TU BOSDA SD">${sub.uraian}</textarea>
+
+          <label style="margin-top:10px;">Pilih Tribulan <span class="opt-tag">(Opsional)</span></label>
+          <div class="quick-group">
+            ${TRIBULAN_OPTS.map(opt => {
+              const isAct = (opt === "-" && !sub.tribulan) || (sub.tribulan === opt);
+              const label = opt === "-" ? "Tidak Ada (-)" : opt;
+              return `<button type="button" class="q-btn ${isAct ? 'active' : ''}" onclick="setSubTribulan(${idx}, '${opt}')">${isAct ? '✓ ' : ''}${label}</button>`;
+            }).join("")}
+          </div>
+          <input type="text" value="${sub.tribulan}" oninput="formSubs[${idx}].tribulan = this.value" placeholder="Atau ketik rentang tribulan (contoh: Tribulan 1 dan 2)" />
+
+          <label style="margin-top:10px;">Keterangan / Jenjang <span class="opt-tag">(Opsional)</span></label>
+          <div class="quick-group">
+            ${KET_OPTS.map(opt => {
+              const isAct = sub.keterangan === opt;
+              return `<button type="button" class="q-btn ${isAct ? 'active' : ''}" onclick="setSubKet(${idx}, '${opt}')">${isAct ? '✓ ' : ''}${opt}</button>`;
+            }).join("")}
+          </div>
+          <input type="text" value="${sub.keterangan}" oninput="formSubs[${idx}].keterangan = this.value" placeholder="Atau ketik keterangan lain..." />
+
+          <label style="margin-top:10px;">Wilayah / Kecamatan <span class="opt-tag">(Opsional)</span></label>
+          <div class="chips">
+            ${DISTRICTS.map(d => `<span class="chip ${sub.selected.includes(d) ? 'selected' : ''}" onclick="toggleSubDistrict(${idx}, '${d}')">${d}</span>`).join("")}
+          </div>
+          <input type="text" value="${sub.custom}" oninput="formSubs[${idx}].custom = this.value" placeholder="Wilayah lain dipisahkan koma (otomatis ditambah awalan Kec. )" style="margin-top:8px;" />
+        </div>
+        `;
+      }).join("");
+    }
+
+    window.formSubs = formSubs;
+    window.addSubItemBlock = function() {
+      formSubs.push(makeEmptySub());
+      renderSubForms();
+    };
+    window.removeSubItemBlock = function(idx) {
+      formSubs.splice(idx, 1);
+      renderSubForms();
+    };
+    window.toggleSubDistrict = function(idx, d) {
+      const arr = formSubs[idx].selected;
+      const pos = arr.indexOf(d);
+      if (pos >= 0) arr.splice(pos, 1);
+      else arr.push(d);
+      renderSubForms();
+    };
+
+    window.clearForm = function() {
+      document.getElementById("bagNo").value = "";
+      formSubs.length = 0;
+      formSubs.push(makeEmptySub());
+      renderSubForms();
+    };
+
+    window.quickFill = function(no) {
+      window.clearForm();
+      document.getElementById("bagNo").value = no;
+      window.scrollToSection("formCard", "navForm");
+    };
+
+    window.editBag = function(no) {
+      const subs = (db[currentYear] || {})[String(no)];
+      if (!subs || !subs.length) return;
+      document.getElementById("bagNo").value = no;
+      formSubs.length = 0;
+      subs.forEach(s => {
+        const selected = [];
+        const custom = [];
+        (s.wilayah || []).forEach(w => {
+          const m = DISTRICTS.find(d => d.toLowerCase() === w.trim().toLowerCase());
+          if (m) selected.push(m);
+          else custom.push(w);
+        });
+        formSubs.push({
+          uraian: s.uraian && s.uraian !== "-" ? s.uraian : "",
+          tribulan: s.tribulan && s.tribulan !== "-" ? s.tribulan : "",
+          keterangan: s.keterangan && s.keterangan !== "-" ? s.keterangan : "",
+          selected,
+          custom: custom.join(", ")
+        });
+      });
+      renderSubForms();
+      window.scrollToSection("formCard", "navForm");
+      showToast("Mengedit Karung No. " + no);
+    };
+
+    window.deleteBag = async function(no) {
+      if (!db[currentYear]) db[currentYear] = {};
+      delete db[currentYear][String(no)];
+      await syncYearToCloud(currentYear);
+      renderList();
+      showToast("Karung No. " + no + " dikosongkan");
+    };
+
+    let pendingSavePayload = null;
+
+    function escHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    window.saveBag = function(e) {
+      e.preventDefault();
+      const no = parseInt(document.getElementById("bagNo").value, 10);
+      if (!no || no < 1) {
+        showToast("Nomor Karung wajib diisi!");
+        return;
+      }
+      const savedSubs = formSubs.map(s => {
+        const wil = [...s.selected];
+        if (s.custom.trim()) {
+          s.custom.split(",").map(x => x.trim()).filter(Boolean).forEach(w => {
+            const formatted = /^kec\.?\s/i.test(w) ? w : `Kec. ${w}`;
+            if (!wil.includes(formatted)) wil.push(formatted);
+          });
+        }
+        return {
+          uraian: s.uraian.trim() || "-",
+          tribulan: s.tribulan.trim() || "-",
+          keterangan: s.keterangan.trim() || "-",
+          wilayah: wil
+        };
+      });
+
+      const isOverwrite = Boolean((db[currentYear] || {})[String(no)]);
+      pendingSavePayload = { no, year: currentYear, subs: savedSubs };
+
+      document.getElementById("saveConfirmTitle").textContent = isOverwrite
+        ? `Timpa Karung No. ${no} (Tahun ${currentYear})?`
+        : `Simpan Karung No. ${no} (Tahun ${currentYear})?`;
+
+      const summaryHtml = `
+        <div style="margin-bottom:8px; color:var(--muted);">
+          ${isOverwrite ? "Nomor karung ini sudah ada dan isinya akan diperbarui. " : ""}Total: <b>${savedSubs.length} isi</b>
+        </div>
+        ${savedSubs.map((s, idx) => `
+          <div style="background:#F8FAFC; border:1px solid var(--border); border-left:4px solid var(--navy-light); border-radius:8px; padding:8px 10px; margin-bottom:6px;">
+            <div style="font-weight:700;">${idx + 1}. ${escHtml(s.uraian)}</div>
+            <div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">
+              Tribulan: <b>${escHtml(s.tribulan)}</b> • Ket: <b>${escHtml(s.keterangan)}</b>
+            </div>
+            ${s.wilayah.length ? `<div style="font-size:0.8rem; color:#334155; margin-top:3px;">Wilayah: ${escHtml(s.wilayah.join(", "))}</div>` : ""}
+          </div>
+        `).join("")}
+      `;
+      document.getElementById("saveConfirmDetails").innerHTML = summaryHtml;
+      document.getElementById("saveConfirmModal").classList.add("open");
+    };
+
+    window.closeSaveModal = function() {
+      pendingSavePayload = null;
+      document.getElementById("saveConfirmModal").classList.remove("open");
+    };
+
+    window.confirmSaveBag = async function() {
+      if (!pendingSavePayload) return;
+      const { no, year, subs } = pendingSavePayload;
+      window.closeSaveModal();
+      if (!db[year]) db[year] = {};
+      db[year][String(no)] = subs;
+      await syncYearToCloud(year);
+      window.clearForm();
+      renderList();
+      showToast("Karung No. " + no + " tersimpan (" + subs.length + " isi)");
+    };
+
+    function renderList() {
+      const yearMap = db[currentYear] || {};
+      const keys = Object.keys(yearMap).map(Number).filter(n => !isNaN(n));
+      const maxNo = keys.length ? Math.max(...keys) : 0;
+      const filledCount = keys.length;
+      const emptyCount = maxNo > 0 ? maxNo - filledCount : 0;
+
+      document.getElementById("statsBar").innerHTML = `
+        <span class="stat-pill ${cloudOk ? 'cloud-ok' : 'cloud-err'}">${cloudStatus}</span>
+        <span class="stat-pill">Tahun: ${currentYear}</span>
+        <span class="stat-pill">Terisi: ${filledCount}</span>
+        <span class="stat-pill warn">Kosong: ${emptyCount}</span>
+        <span class="stat-pill">No. Terakhir: ${maxNo}</span>
+      `;
+
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const mode = document.getElementById("filterMode").value;
+      const cont = document.getElementById("listContainer");
+
+      if (maxNo === 0) {
+        cont.innerHTML = `<p style="color:var(--muted); font-size:0.9rem;">Belum ada data karung di tahun ${currentYear}.</p>`;
+        return;
+      }
+
+      let html = "";
+      let shown = 0;
+      for (let i = 1; i <= maxNo; i++) {
+        const subs = yearMap[String(i)];
+        const isEmpty = !subs || !subs.length;
+        if (mode === "filled" && isEmpty) continue;
+        if (mode === "empty" && !isEmpty) continue;
+
+        if (query) {
+          if (isEmpty) {
+            if (!String(i).includes(query) && !"kosong".includes(query)) continue;
+          } else {
+            const hay = (i + " " + subs.map(s => `${s.uraian} ${s.tribulan} ${s.keterangan} ${(s.wilayah || []).join(" ")}`).join(" ")).toLowerCase();
+            if (!hay.includes(query)) continue;
+          }
+        }
+
+        shown++;
+        if (isEmpty) {
+          html += `
+            <div class="item-card empty">
+              <div>
+                <span class="bag-no empty">No. ${i}</span>
+                <span style="margin-left:8px; font-weight:600; color:var(--empty-text);">(Kosong — Belum di-list)</span>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="quickFill(${i})">+ Isi No. ${i}</button>
+            </div>
+          `;
+        } else {
+          const subHtml = subs.map(s => {
+            const tags = (s.wilayah || []).map(w => `<span class="wil-tag">${w}</span>`).join("");
+            return `
+              <div class="sub-block">
+                <div class="sub-uraian">${s.uraian}</div>
+                <div class="sub-meta">Tribulan: <b>${s.tribulan}</b> • Keterangan: <b>${s.keterangan}</b></div>
+                ${tags ? `<div class="wilayah-list">${tags}</div>` : ""}
+              </div>
+            `;
+          }).join("");
+
+          html += `
+            <div class="item-card">
+              <div class="item-head">
+                <span class="bag-no">No. ${i} (${subs.length} isi)</span>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-outline btn-sm" onclick="editBag(${i})">Edit</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteBag(${i})">Hapus</button>
+                </div>
+              </div>
+              ${subHtml}
+            </div>
+          `;
+        }
+      }
+      cont.innerHTML = shown > 0 ? html : `<p style="color:var(--muted); font-size:0.9rem;">Tidak ada hasil yang cocok.</p>`;
+    }
+
+    window.exportExcel = async function() {
+      const wb = new ExcelJS.Workbook();
+      const yrs = Object.keys(db).sort();
+
+      const borderThin = {
+        top: { style: "thin", color: { argb: "FFCBD5E0" } },
+        left: { style: "thin", color: { argb: "FFCBD5E0" } },
+        bottom: { style: "thin", color: { argb: "FFCBD5E0" } },
+        right: { style: "thin", color: { argb: "FFCBD5E0" } }
+      };
+
+      const wsSum = wb.addWorksheet("RINGKASAN");
+      wsSum.mergeCells("A1:D1");
+      wsSum.getCell("A1").value = "RINGKASAN ARSIP INAKTIF GUDANG LAB. IPA";
+      wsSum.getCell("A1").font = { name: "Calibri", size: 14, bold: true, color: { argb: "FF1B365D" } };
+      wsSum.getCell("A1").alignment = { horizontal: "center", vertical: "middle" };
+      wsSum.getRow(1).height = 26;
+
+      wsSum.mergeCells("A2:D2");
+      wsSum.getCell("A2").value = "Dinas Pendidikan dan Kebudayaan Kabupaten Jombang";
+      wsSum.getCell("A2").font = { name: "Calibri", size: 10, italic: true, color: { argb: "FF4A5568" } };
+      wsSum.getCell("A2").alignment = { horizontal: "center", vertical: "middle" };
+
+      const hdrSum = ["TAHUN", "KARUNG TERISI", "NOMOR KOSONG", "NO. TERAKHIR"];
+      const rHdrSum = wsSum.getRow(4);
+      hdrSum.forEach((h, i) => {
+        const c = rHdrSum.getCell(i + 1);
+        c.value = h;
+        c.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+        c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1B365D" } };
+        c.alignment = { horizontal: "center", vertical: "middle" };
+        c.border = borderThin;
+      });
+      rHdrSum.height = 24;
+
+      yrs.forEach((y, idx) => {
+        const yearMap = db[y] || {};
+        const keys = Object.keys(yearMap).map(Number).filter(n => !isNaN(n));
+        const maxNo = keys.length ? Math.max(...keys) : 0;
+        const r = wsSum.getRow(5 + idx);
+        [Number(y), keys.length, maxNo - keys.length, maxNo].forEach((val, ci) => {
+          const c = r.getCell(ci + 1);
+          c.value = val;
+          c.font = { name: "Calibri", size: 10, bold: ci === 0 };
+          c.alignment = { horizontal: "center", vertical: "middle" };
+          c.border = borderThin;
+          if (idx % 2 === 1) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF7FAFC" } };
+        });
+        r.height = 20;
+      });
+
+      const totRowIdx = 5 + yrs.length;
+      const rTot = wsSum.getRow(totRowIdx);
+      rTot.getCell(1).value = "TOTAL";
+      rTot.getCell(2).value = { formula: `SUM(B5:B${totRowIdx - 1})` };
+      rTot.getCell(3).value = { formula: `SUM(C5:C${totRowIdx - 1})` };
+      rTot.getCell(4).value = "-";
+      for (let ci = 1; ci <= 4; ci++) {
+        const c = rTot.getCell(ci);
+        c.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FF1B365D" } };
+        c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEBF8FF" } };
+        c.alignment = { horizontal: "center", vertical: "middle" };
+        c.border = borderThin;
+      }
+      wsSum.columns = [{ width: 14 }, { width: 18 }, { width: 18 }, { width: 16 }];
+
+      yrs.forEach(y => {
+        const ws = wb.addWorksheet(String(y));
+        ws.mergeCells("A1:E1");
+        ws.getCell("A1").value = `ARSIP INAKTIF TAHUN ${y} — GUDANG LAB. IPA`;
+        ws.getCell("A1").font = { name: "Calibri", size: 13, bold: true, color: { argb: "FF1B365D" } };
+        ws.getCell("A1").alignment = { horizontal: "center", vertical: "middle" };
+        ws.getRow(1).height = 24;
+
+        ws.mergeCells("A2:E2");
+        ws.getCell("A2").value = "Dinas Pendidikan dan Kebudayaan Kabupaten Jombang";
+        ws.getCell("A2").font = { name: "Calibri", size: 10, italic: true, color: { argb: "FF4A5568" } };
+        ws.getCell("A2").alignment = { horizontal: "center", vertical: "middle" };
+
+        const hdr = ["NO", "URAIAN ARSIP", "TRIBULAN", "KETERANGAN", "WILAYAH / KECAMATAN"];
+        const rHdr = ws.getRow(4);
+        hdr.forEach((h, i) => {
+          const c = rHdr.getCell(i + 1);
+          c.value = h;
+          c.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+          c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1B365D" } };
+          c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+          c.border = borderThin;
+        });
+        rHdr.height = 24;
+        ws.autoFilter = "A4:E4";
+
+        const yearMap = db[y] || {};
+        const keys = Object.keys(yearMap).map(Number).filter(n => !isNaN(n));
+        const maxNo = keys.length ? Math.max(...keys) : 0;
+
+        let curR = 5;
+        for (let i = 1; i <= maxNo; i++) {
+          const subs = yearMap[String(i)];
+          const isEven = (i % 2 === 0);
+          const bgHex = isEven ? "FFF7FAFC" : "FFFFFFFF";
+
+          if (!subs || !subs.length) {
+            const row = ws.getRow(curR);
+            [i, "(KOSONG - BELUM DI-LIST)", "-", "-", "-"].forEach((v, ci) => {
+              const c = row.getCell(ci + 1);
+              c.value = v;
+              c.font = { name: "Calibri", size: 10, italic: ci > 0, color: { argb: "FF9A3412" } };
+              c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF7ED" } };
+              c.alignment = { horizontal: ci === 1 ? "left" : "center", vertical: "middle" };
+              c.border = borderThin;
+            });
+            curR++;
+          } else {
+            const bagStartR = curR;
+            subs.forEach(s => {
+              const wList = (s.wilayah && s.wilayah.length) ? s.wilayah : ["-"];
+              const subStartR = curR;
+              wList.forEach((w, wi) => {
+                const row = ws.getRow(curR);
+                if (subStartR === bagStartR && wi === 0) row.getCell(1).value = i;
+                if (wi === 0) {
+                  row.getCell(2).value = s.uraian;
+                  row.getCell(3).value = s.tribulan;
+                  row.getCell(4).value = s.keterangan;
+                }
+                row.getCell(5).value = w;
+                for (let ci = 1; ci <= 5; ci++) {
+                  const c = row.getCell(ci);
+                  c.font = { name: "Calibri", size: 10, bold: ci === 1 };
+                  c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgHex } };
+                  c.alignment = {
+                    horizontal: (ci === 1 || ci === 3 || ci === 4) ? "center" : "left",
+                    vertical: "middle",
+                    wrapText: true
+                  };
+                  c.border = borderThin;
+                }
+                curR++;
+              });
+              if (wList.length > 1) {
+                const subEndR = curR - 1;
+                ws.mergeCells(subStartR, 2, subEndR, 2);
+                ws.mergeCells(subStartR, 3, subEndR, 3);
+                ws.mergeCells(subStartR, 4, subEndR, 4);
+                ws.getCell(subStartR, 2).alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+                ws.getCell(subStartR, 3).alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+                ws.getCell(subStartR, 4).alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+              }
+            });
+            const bagEndR = curR - 1;
+            if (bagEndR > bagStartR) {
+              ws.mergeCells(bagStartR, 1, bagEndR, 1);
+              ws.getCell(bagStartR, 1).alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+            }
+          }
+        }
+        ws.columns = [{ width: 10 }, { width: 46 }, { width: 16 }, { width: 18 }, { width: 28 }];
+      });
+
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "DATABASE_ARSIP_INAKTIF_LAB_IPA.xlsx";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Excel rapi berhasil diunduh");
+    };
+
+    function renderAll() {
+      renderYearTabs();
+      renderSubForms();
+      renderList();
+    }
+
+    loadLocalCache();
+    loadPendingQueue();
+    if (!navigator.onLine && getPendingCount() > 0) {
+      cloudStatus = `Offline • Antrean (${getPendingCount()})`;
+      cloudOk = false;
+    }
+    window.addEventListener("online", () => {
+      flushPendingQueue(true);
+    });
+    window.addEventListener("offline", () => {
+      const rem = getPendingCount();
+      cloudStatus = rem > 0 ? `Offline • Antrean (${rem})` : "Offline (Backup Lokal)";
+      cloudOk = false;
+      renderList();
+      showToast("Sinyal OFF: perubahan tetap aman di backup lokal");
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && navigator.onLine && getPendingCount() > 0) {
+        flushPendingQueue(true);
+      }
+    });
+    setInterval(() => {
+      if (navigator.onLine && getPendingCount() > 0) {
+        flushPendingQueue(false);
+      }
+    }, 15000);
+    window.clearForm();
+    renderAll();
+  </script>
+</body>
+</html>
